@@ -10,7 +10,8 @@ services:
       # X-Forwarded-Prefix that stripPrefix already sends. Rather than
       # rewriting the response — which Traefik cannot do — the backend is told
       # the truth about its public prefix on the way in.
-      SERVER_FORWARD_HEADERS_STRATEGY: FRAMEWORK
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: FRAMEWORK
+      SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX: "true"
   web:
     depends_on:
       - vaadin

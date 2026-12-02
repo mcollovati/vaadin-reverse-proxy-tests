@@ -883,7 +883,8 @@ from the full answer, which `DownloadRangesIT` reports.
 * `custom-to-root-context` answers `/app/test-redirect` with a `Location` that
   has lost the prefix. Kept as-is, deliberately.
   `custom-to-root-context-forwarded-prefix` is the same proxy configuration
-  plus `SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK` on the backend, which reads
+  plus `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=FRAMEWORK` and
+  `SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true` on the backend, which reads
   the `X-Forwarded-Prefix` that `stripPrefix` already sends and gets the
   redirect right. Comparing the two is the point.
 * `root-to-custom-context` needs three things: the session cookie scoped to the

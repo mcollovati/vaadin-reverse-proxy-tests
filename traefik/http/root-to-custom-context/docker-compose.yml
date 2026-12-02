@@ -19,7 +19,12 @@ services:
       # comes back 401. FRAMEWORK plus the forwarded-root middleware makes
       # getContextPath() empty, so both cookie paths, redirects and asset URLs
       # are all built for the public URL.
-      SERVER_FORWARD_HEADERS_STRATEGY: FRAMEWORK
+      #
+      # USE_PREFIX is not optional: since Spring Boot 4.2 the filter is built
+      # with X-Forwarded-Prefix ignored unless it is set, and the csrfToken
+      # cookie silently goes back to Path=/app.
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: FRAMEWORK
+      SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX: "true"
   web:
     depends_on:
       - vaadin
