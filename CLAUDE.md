@@ -322,7 +322,13 @@ proxy tree needs a new caller, not a change to `_scenarios.yml`.
   `proxy_redirect $scheme://$host/app/ …` both let `/app/hello-flow` through unchanged.
   Apache needs a path-only `ProxyPassReverse` (`"/app/"`, or `<public> <backend-path>` at
   server scope), which matches the path of a relative and an absolute `Location` alike;
-  NGINX needs a second, relative `proxy_redirect /app/ /;`. HAProxy and Caddy are
+  NGINX needs a second rule that matches the relative form, with an **absolute**
+  replacement: `proxy_redirect /app/ $scheme://$http_host/;`. A relative replacement
+  (`proxy_redirect /app/ /;`) is completed by NGINX itself (`absolute_redirect`) with the
+  port it listens on — 80 inside the container, not the published 9090 — so the browser
+  is sent to a closed port (`ERR_CONNECTION_REFUSED`, which Chromium reports against the
+  URL that started the redirect chain). A relative `Location` NGINX does *not* rewrite
+  passes through untouched. HAProxy and Caddy are
   unaffected — their regexes match the path. `PublicPrefixIT` catches it; it went
   unnoticed in 20 Apache/NGINX rows from #49 until that IT existed.
 - Hilla endpoints are served from `/HILLA/*` and `/connect/*` regardless of

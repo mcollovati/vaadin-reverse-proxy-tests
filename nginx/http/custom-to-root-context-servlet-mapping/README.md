@@ -93,7 +93,9 @@ server {
         proxy_pass http://vaadin:8080/;
         proxy_redirect $scheme://$host/ $scheme://$http_host/app/;
         # Spring Boot 4.2+ sends a relative Location, which the rule above never matches.
-        proxy_redirect / /app/;
+        # The replacement stays absolute: a relative one is made absolute by nginx with
+        # its own listen port (absolute_redirect), not the port the client used.
+        proxy_redirect / $scheme://$http_host/app/;
         proxy_cookie_path / /app;
     }
 }
