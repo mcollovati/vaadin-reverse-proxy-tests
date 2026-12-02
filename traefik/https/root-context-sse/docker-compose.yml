@@ -7,7 +7,7 @@ services:
     environment:
       # Honor X-Forwarded-Proto: https from the proxy so Vaadin advertises
       # wss:// for PUSH and absolute URLs are built with the public scheme.
-      SERVER_FORWARD_HEADERS_STRATEGY: NATIVE
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: WEB_SERVER
       VAADIN_PUSH_TRANSPORT: SERVER_SENT_EVENTS
   web:
     depends_on:

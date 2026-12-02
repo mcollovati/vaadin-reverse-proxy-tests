@@ -9,7 +9,7 @@ services:
       TOMCAT_AJP_ADDRESS: 0.0.0.0
       # Honor X-Forwarded-Proto: https forwarded over AJP/HTTP so Vaadin
       # advertises wss:// for PUSH and absolute URLs use the public scheme.
-      SERVER_FORWARD_HEADERS_STRATEGY: NATIVE
+      SERVER_REQUEST_HEADER_FORWARDED_STRATEGY: WEB_SERVER
 #      TOMCAT_AJP_SECRET: mysecret
   https:
     depends_on:

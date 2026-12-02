@@ -1,7 +1,7 @@
 # App at /, Traefik terminates TLS on https://localhost:9443/ and forwards over
 # plain HTTP, PUSH over Server-Sent Events through a proxy that cannot upgrade.
 #
-# The backend runs SERVER_FORWARD_HEADERS_STRATEGY=NATIVE so that the push URL
+# The backend runs SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=WEB_SERVER so that the push URL
 # is built with the https scheme and the browser does not block the event
 # stream as mixed content. Traefik derives X-Forwarded-Proto from the
 # entryPoint's TLS state, so — unlike the Apache and NGINX siblings — no header

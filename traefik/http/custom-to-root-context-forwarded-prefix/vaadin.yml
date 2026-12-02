@@ -4,9 +4,11 @@
 # The proxy config is the same as that sibling's, rule for rule and middleware
 # for middleware: the fix is not in Traefik at all. stripPrefix already sends
 # X-Forwarded-Prefix: /app; the sibling's backend ignores it, and this one runs
-# SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK so Spring's ForwardedHeaderFilter
-# rebuilds getContextPath() from it. /app/test-redirect then answers
-# `Location: /app/hello-flow`.
+# SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=FRAMEWORK so Spring's
+# ForwardedHeaderFilter rebuilds getContextPath() from it — plus
+# SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true, without which Spring Boot
+# 4.2+ builds that filter with the prefix switched off. /app/test-redirect
+# then answers `Location: /app/hello-flow`.
 #
 # That only works because Application.redirectTest is ordered AFTER
 # ForwardedHeaderFilter. Both used to sit at Ordered.HIGHEST_PRECEDENCE, where

@@ -209,9 +209,10 @@ The `*-to-*-context` names follow an **X-to-Y = proxy at X, backend at Y** patte
   (`FluxConnection` sets transport and fallbackTransport both to `websocket`), so
   the ITs skip those assertions via `-Dit.websocket=false`.
 - `*-forwarded-prefix` (Traefik only) — same proxy config as its sibling, plus
-  `SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK` on the backend so Spring rebuilds the
-  context path from `X-Forwarded-Prefix`. The only place in the repo using that strategy
-  to repair what a proxy cannot rewrite on the way out.
+  `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=FRAMEWORK` and
+  `SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true` on the backend so Spring rebuilds
+  the context path from `X-Forwarded-Prefix`. The only scenario whose whole point is
+  using that strategy to repair what a proxy cannot rewrite on the way out.
 - `root-context-legacy` (Apache HTTP only) — kept for comparison with older config style.
 
 When adding a new scenario, mirror an existing sibling: a `docker-compose.yml` that mounts
@@ -313,8 +314,15 @@ proxy tree needs a new caller, not a change to `_scenarios.yml`.
 - Traefik rewrites **nothing** in a response — no `ProxyPassReverse`, no
   `ProxyPassReverseCookiePath`, no `proxy_redirect`, no `proxy_cookie_path`. Anything the
   other two trees repair on the way out has to be arranged on the way in
-  (`X-Forwarded-Prefix` plus `SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK`), configured in
-  the app (`SERVER_SERVLET_SESSION_COOKIE_PATH`), or documented as broken. The session
+  (`X-Forwarded-Prefix` plus `SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=FRAMEWORK` and
+  `SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true`), configured in
+  the app (`SERVER_SERVLET_SESSION_COOKIE_PATH`), or documented as broken.
+  `USE_PREFIX` is not optional: since Spring Boot 4.2 the auto-configured
+  `ForwardedHeaderFilter` ignores `X-Forwarded-Prefix` unless it is set (default `false`),
+  and nothing fails loudly — the `csrfToken` cookie just goes back to the backend's
+  context path. That took out every Traefik `root-to-custom-context*` row in the weekly
+  sweep after the 4.2.0 bump (run 46847159284). The old `server.forward-headers-strategy`
+  is deprecated in 4.2 (removal in 4.4), and its `NATIVE` is now `WEB_SERVER`. The session
   cookie property is not a substitute for the forwarded prefix: it governs only the
   servlet container's cookie, while Vaadin's `csrfToken` cookie keeps the context path
   and Hilla then answers 401 to every endpoint call. `addPrefix` sends no

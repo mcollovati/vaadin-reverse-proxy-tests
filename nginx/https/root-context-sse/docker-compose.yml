@@ -9,7 +9,7 @@ services:
       # Honor X-Forwarded-Proto: https from the proxy so Vaadin builds the push
       # URL with the public scheme and the event stream is not blocked as mixed
       # content.
-      - SERVER_FORWARD_HEADERS_STRATEGY=NATIVE
+      - SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=WEB_SERVER
   web:
     depends_on:
       - vaadin

@@ -12,7 +12,8 @@ services:
       # the session cookie is scoped to the public path here and the forwarded
       # prefix below tells the backend its public context is the root.
       - SERVER_SERVLET_SESSION_COOKIE_PATH=/
-      - SERVER_FORWARD_HEADERS_STRATEGY=FRAMEWORK
+      - SERVER_REQUEST_HEADER_FORWARDED_STRATEGY=FRAMEWORK
+      - SERVER_REQUEST_HEADER_FORWARDED_USE_PREFIX=true
   web:
     depends_on:
       - vaadin
