@@ -24,6 +24,10 @@ Apache HTTPD config (`vaadin.conf`):
 <Location /app/>
     ProxyPass         "http://vaadin:8080/"
     ProxyPassReverse  "http://vaadin:8080/"
+    # Spring Boot 4.2+ redirects with a relative Location, which the
+    # absolute form above never matches. A path-only URL matches the path of a
+    # relative and an absolute Location alike.
+    ProxyPassReverse  "/"
     ProxyPassReverseCookiePath "/" "/app"
 </Location>
 ```

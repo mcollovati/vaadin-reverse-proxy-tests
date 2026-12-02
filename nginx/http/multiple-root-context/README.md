@@ -39,6 +39,12 @@ server {
         proxy_set_header        Upgrade $http_upgrade;
         proxy_set_header        Connection $connection_upgrade;
         proxy_cookie_path       ~*^/(.*) ${VAADIN1_PATH}/$1;
+        # The backend sits at its own root, so a redirect it builds has lost the
+        # prefix; put it back. Absolute (Host is $host, no port) and relative, which
+        # is what Spring Boot 4.2+ sends. Both replacements absolute: nginx would
+        # complete a relative one with its own listen port, not the client's.
+        proxy_redirect          $scheme://$host/ $scheme://$http_host${VAADIN1_PATH}/;
+        proxy_redirect          / $scheme://$http_host${VAADIN1_PATH}/;
 
         rewrite ^(${VAADIN1_PATH})$ $scheme://$http_host$1/ permanent;
         rewrite "(?i)${VAADIN1_PATH}/(.*)" /$1 break;
@@ -60,6 +66,12 @@ server {
         proxy_set_header        Upgrade $http_upgrade;
         proxy_set_header        Connection $connection_upgrade;
         proxy_cookie_path       ~*^/(.*) ${VAADIN2_PATH}/$1;
+        # The backend sits at its own root, so a redirect it builds has lost the
+        # prefix; put it back. Absolute (Host is $host, no port) and relative, which
+        # is what Spring Boot 4.2+ sends. Both replacements absolute: nginx would
+        # complete a relative one with its own listen port, not the client's.
+        proxy_redirect          $scheme://$host/ $scheme://$http_host${VAADIN2_PATH}/;
+        proxy_redirect          / $scheme://$http_host${VAADIN2_PATH}/;
 
         rewrite ^(${VAADIN2_PATH})$ $scheme://$http_host$1/ permanent;
         rewrite "(?i)${VAADIN2_PATH}/(.*)" /$1 break;

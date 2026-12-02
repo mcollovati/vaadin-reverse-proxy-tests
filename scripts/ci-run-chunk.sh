@@ -181,7 +181,7 @@ report_failure() {
 run_scenario() {
     local scenario="$1" scheme="$2" port="$3" paths_json="$4"
     local compose_file="$scenario/docker-compose.yml"
-    local id transport websocket restart_cmd
+    local id transport websocket redirect_prefix restart_cmd
     local it="skipped" comp="skipped" status="fail" duration=0
     local urls=() path start
 
@@ -197,6 +197,15 @@ run_scenario() {
     case "$scenario" in
         *-sse) transport="SERVER_SENT_EVENTS"; websocket="false" ;;
         *)     transport="WEBSOCKET_XHR,WEBSOCKET"; websocket="true" ;;
+    esac
+
+    # PublicPrefixIT asserts that /test-redirect lands on the public URL. These
+    # rows lose the prefix in that redirect on purpose: Traefik strips it and
+    # cannot put it back, and only the -forwarded-prefix sibling fixes it.
+    case "$scenario" in
+        traefik/http/custom-to-root-context|traefik/http/custom-to-root-context-sse|traefik/http/custom-to-root-context-servlet-mapping)
+            redirect_prefix="false" ;;
+        *)  redirect_prefix="true" ;;
     esac
 
     while IFS= read -r path; do
@@ -222,6 +231,7 @@ run_scenario() {
         for url in "${urls[@]}"; do
             if ! ./run-test.sh "$url" -- \
                 -Dit.push.transports="$transport" -Dit.websocket="$websocket" \
+                -Dit.redirect.keeps.prefix="$redirect_prefix" \
                 -Dit.proxy.restart.cmd="$restart_cmd"; then
                 it="failure"
             fi

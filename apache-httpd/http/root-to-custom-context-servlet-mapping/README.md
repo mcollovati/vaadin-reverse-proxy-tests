@@ -28,5 +28,12 @@ ProxyPass        "/"                            http://vaadin:8080/app/ upgrade=
 ProxyPassReverse "/ui/HILLA/"                   http://vaadin:8080/app/HILLA/
 ProxyPassReverse "/ui/connect/"                 http://vaadin:8080/app/connect/
 ProxyPassReverse "/"                            http://vaadin:8080/app/
+
+# Spring Boot 4.2+ redirects with a relative Location, which the absolute
+# forms never match. A path-only URL matches the path of a relative and an
+# absolute Location alike; the first match wins, so the specific ones first.
+ProxyPassReverse "/ui/HILLA/"                   /app/HILLA/
+ProxyPassReverse "/ui/connect/"                 /app/connect/
+ProxyPassReverse "/"                            /app/
 ProxyPassReverseCookiePath "/app" "/"
 ```

@@ -47,7 +47,8 @@ multi-app routing. README.md is the canonical map of scenarios.
   holds the global options and a `(common)` snippet — access log plus the compression
   allowlist — that every site block pulls in with `import common`.
 - `integration-tests/` — standalone Maven module with a Playwright smoke suite
-  (`BaseIT`, `AboutViewIT`, `HelloFlowIT`, `HelloHillaIT`, and for Flow 25.4+
+  (`BaseIT`, `AboutViewIT`, `HelloFlowIT`, `HelloHillaIT`, `PublicPrefixIT` for the
+  redirect `Location` and `csrfToken` cookie path, and for Flow 25.4+
   `RuntimeScriptsIT` for runtime `@JavaScript` URLs, `PushReconnectIT`, which restarts
   the proxy, and `DownloadRangesIT` for byte ranges of a media file). Driven by `run-test.sh`
   against an already-running scenario; parameterized over the push transports named
@@ -135,8 +136,14 @@ one tick every 500 ms. `curl -N <proxy-url>sse-probe` is the quickest way to tel
 a proxy buffers a streaming response — ticks must trickle in, not arrive in a burst.
 
 `Application.java` also registers `/test-redirect` → `/hello-flow` to verify the proxy
-preserves context paths through redirects. Any scenario reachable at `<proxy>/test-redirect`
-should land on the Hello World Flow view at the proxy-relative URL.
+preserves context paths through redirects. It answers at any path ending in
+`/test-redirect` and redirects to the sibling `hello-flow` (`/ui/test-redirect` →
+`<ctx>/ui/hello-flow`), so `<proxy-base-url>test-redirect` works in the
+`servlet-mapping*` scenarios too. `PublicPrefixIT` asserts it lands on
+`<proxy-base-url>hello-flow` everywhere except the three Traefik `custom-to-root-context`
+rows that lose the prefix on purpose; `ci-run-chunk.sh` passes them
+`-Dit.redirect.keeps.prefix=false`. The same IT checks that Hilla's `csrfToken` cookie
+applies to the public base URL.
 
 ## my-app development (without proxy)
 
@@ -308,6 +315,22 @@ proxy tree needs a new caller, not a change to `_scenarios.yml`.
   `http://… upgrade=websocket` instead (httpd ≥ 2.4.47), which upgrades only when the
   client asks and proxies plain HTTP otherwise — SSE and long polling both need that,
   since they POST client-to-server messages to the push URL.
+- Since Spring Boot 4.2 Tomcat sends a **relative** `Location`
+  (`server.tomcat.servlet.use-relative-redirects` defaults to `true`; the old
+  `server.tomcat.use-relative-redirects` defaulted to `false`). A rule written for an
+  absolute URL never matches it: `ProxyPassReverse "http://vaadin:8080/app/"` and
+  `proxy_redirect $scheme://$host/app/ …` both let `/app/hello-flow` through unchanged.
+  Apache needs a path-only `ProxyPassReverse` (`"/app/"`, or `<public> <backend-path>` at
+  server scope), which matches the path of a relative and an absolute `Location` alike;
+  NGINX needs a second rule that matches the relative form, with an **absolute**
+  replacement: `proxy_redirect /app/ $scheme://$http_host/;`. A relative replacement
+  (`proxy_redirect /app/ /;`) is completed by NGINX itself (`absolute_redirect`) with the
+  port it listens on — 80 inside the container, not the published 9090 — so the browser
+  is sent to a closed port (`ERR_CONNECTION_REFUSED`, which Chromium reports against the
+  URL that started the redirect chain). A relative `Location` NGINX does *not* rewrite
+  passes through untouched. HAProxy and Caddy are
+  unaffected — their regexes match the path. `PublicPrefixIT` catches it; it went
+  unnoticed in 20 Apache/NGINX rows from #49 until that IT existed.
 - Hilla endpoints are served from `/HILLA/*` and `/connect/*` regardless of
   `vaadin.url-mapping`. The `servlet-mapping*` configs need explicit `ProxyPassMatch` rules
   for those paths — don't assume the Vaadin URL mapping covers them.
