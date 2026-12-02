@@ -41,6 +41,14 @@ Usage: $0 [-i|--interactive] <base-url> [-- mvn-args…]
 
     $0 http://localhost:9090/ -- -Dit.push.transports=SERVER_SENT_EVENTS \\
                                  -Dit.websocket=false
+
+  Public prefix:
+    PublicPrefixIT expects <base-url>test-redirect to land on
+    <base-url>hello-flow. Pass -Dit.redirect.keeps.prefix=false for a scenario
+    that loses the prefix in a redirect on purpose (the Traefik
+    custom-to-root-context rows without the forwarded prefix):
+
+    $0 http://localhost:9090/app/ -- -Dit.redirect.keeps.prefix=false
 EOF
 }
 

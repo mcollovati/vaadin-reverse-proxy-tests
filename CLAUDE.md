@@ -47,7 +47,8 @@ multi-app routing. README.md is the canonical map of scenarios.
   holds the global options and a `(common)` snippet — access log plus the compression
   allowlist — that every site block pulls in with `import common`.
 - `integration-tests/` — standalone Maven module with a Playwright smoke suite
-  (`BaseIT`, `AboutViewIT`, `HelloFlowIT`, `HelloHillaIT`, and for Flow 25.4+
+  (`BaseIT`, `AboutViewIT`, `HelloFlowIT`, `HelloHillaIT`, `PublicPrefixIT` for the
+  redirect `Location` and `csrfToken` cookie path, and for Flow 25.4+
   `RuntimeScriptsIT` for runtime `@JavaScript` URLs, `PushReconnectIT`, which restarts
   the proxy, and `DownloadRangesIT` for byte ranges of a media file). Driven by `run-test.sh`
   against an already-running scenario; parameterized over the push transports named
@@ -135,8 +136,14 @@ one tick every 500 ms. `curl -N <proxy-url>sse-probe` is the quickest way to tel
 a proxy buffers a streaming response — ticks must trickle in, not arrive in a burst.
 
 `Application.java` also registers `/test-redirect` → `/hello-flow` to verify the proxy
-preserves context paths through redirects. Any scenario reachable at `<proxy>/test-redirect`
-should land on the Hello World Flow view at the proxy-relative URL.
+preserves context paths through redirects. It answers at any path ending in
+`/test-redirect` and redirects to the sibling `hello-flow` (`/ui/test-redirect` →
+`<ctx>/ui/hello-flow`), so `<proxy-base-url>test-redirect` works in the
+`servlet-mapping*` scenarios too. `PublicPrefixIT` asserts it lands on
+`<proxy-base-url>hello-flow` everywhere except the three Traefik `custom-to-root-context`
+rows that lose the prefix on purpose; `ci-run-chunk.sh` passes them
+`-Dit.redirect.keeps.prefix=false`. The same IT checks that Hilla's `csrfToken` cookie
+applies to the public base URL.
 
 ## my-app development (without proxy)
 

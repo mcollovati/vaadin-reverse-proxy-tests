@@ -50,15 +50,35 @@ public class Application implements AppShellConfigurator {
         FilterRegistrationBean<OncePerRequestFilter> registrationBean = new FilterRegistrationBean<>(
                 new OncePerRequestFilter() {
 
+                    // Answers at <anything>/test-redirect, not only at the
+                    // context root, and redirects to the sibling hello-flow:
+                    // /test-redirect -> <ctx>/hello-flow, and with the Vaadin
+                    // servlet on /ui/*, /ui/test-redirect -> <ctx>/ui/hello-flow.
+                    // That keeps it reachable at <proxy-base-url>test-redirect
+                    // in the servlet-mapping scenarios too, whose proxy
+                    // publishes only /ui/ (PublicPrefixIT relies on it).
+                    private static final String SUFFIX = "/test-redirect";
+
+                    @Override
+                    protected boolean shouldNotFilter(
+                            HttpServletRequest request) {
+                        return !request.getRequestURI().endsWith(SUFFIX);
+                    }
+
                     @Override
                     protected void doFilterInternal(HttpServletRequest request,
                             HttpServletResponse response,
                             FilterChain filterChain) throws IOException {
+                        String contextPath = request.getContextPath();
+                        String path = request.getRequestURI()
+                                .substring(contextPath.length());
+                        String dir = path.substring(0,
+                                path.length() - SUFFIX.length());
                         response.sendRedirect(
-                                request.getContextPath() + "/hello-flow");
+                                contextPath + dir + "/hello-flow");
                     }
                 });
-        registrationBean.addUrlPatterns("/test-redirect");
+        registrationBean.addUrlPatterns("/*");
         // Must run AFTER Spring Boot's ForwardedHeaderFilter, which is
         // registered at HIGHEST_PRECEDENCE itself: at the same order the two
         // tie and the winner is decided by bean ordering, so getContextPath()
