@@ -315,6 +315,16 @@ proxy tree needs a new caller, not a change to `_scenarios.yml`.
   `http://… upgrade=websocket` instead (httpd ≥ 2.4.47), which upgrades only when the
   client asks and proxies plain HTTP otherwise — SSE and long polling both need that,
   since they POST client-to-server messages to the push URL.
+- Since Spring Boot 4.2 Tomcat sends a **relative** `Location`
+  (`server.tomcat.servlet.use-relative-redirects` defaults to `true`; the old
+  `server.tomcat.use-relative-redirects` defaulted to `false`). A rule written for an
+  absolute URL never matches it: `ProxyPassReverse "http://vaadin:8080/app/"` and
+  `proxy_redirect $scheme://$host/app/ …` both let `/app/hello-flow` through unchanged.
+  Apache needs a path-only `ProxyPassReverse` (`"/app/"`, or `<public> <backend-path>` at
+  server scope), which matches the path of a relative and an absolute `Location` alike;
+  NGINX needs a second, relative `proxy_redirect /app/ /;`. HAProxy and Caddy are
+  unaffected — their regexes match the path. `PublicPrefixIT` catches it; it went
+  unnoticed in 20 Apache/NGINX rows from #49 until that IT existed.
 - Hilla endpoints are served from `/HILLA/*` and `/connect/*` regardless of
   `vaadin.url-mapping`. The `servlet-mapping*` configs need explicit `ProxyPassMatch` rules
   for those paths — don't assume the Vaadin URL mapping covers them.

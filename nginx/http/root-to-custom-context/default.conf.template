@@ -37,6 +37,8 @@ server {
 
         proxy_pass http://vaadin:8080/app/;
         proxy_redirect $scheme://$host/app/ $scheme://$http_host/;
+        # Spring Boot 4.2+ sends a relative Location, which the rule above never matches.
+        proxy_redirect /app/ /;
         proxy_cookie_path /app /;
     }
 }
